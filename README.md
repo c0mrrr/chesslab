@@ -1,6 +1,6 @@
 # 🧪 ChessLab 🧪
 
-**ChessLab** is a feature-rich, interactive chess analysis and sandbox desktop application built in Go using the **Fyne** GUI toolkit. Designed for **Linux** platforms, ChessLab lets you play against stockfish engines, watch engines battle each other, or tweak the game with a few "fun" options.
+**ChessLab** is a feature-rich, interactive chess analysis and sandbox desktop application built in Go using the **Fyne** GUI toolkit. Available for **Windows** (single-file exe with the engine built in) and **Linux**, ChessLab lets you play against stockfish engines, watch engines battle each other, or tweak the game with a few "fun" options.
 
 ---
 
@@ -15,25 +15,39 @@
 
 ## 📦 How to Run
 
-To run ChessLab by downloading the latest pre-compiled binary:
+### Windows (single file, nothing to install)
 
-1. Download the latest binary from the **Releases** section on GitHub.
-2. Open your terminal and make the binary executable:
-   ```bash
-   chmod +x chesslab
-   ```
-3. Run the executable:
-   ```bash
-   ./chesslab
-   ```
+1. Download `ChessLab.exe` and double-click it. The Stockfish engine is built in; it unpacks itself to `%LOCALAPPDATA%\ChessLab` on first start (about 80 MB, takes a few seconds once).
+2. Windows SmartScreen may warn about an unsigned app: choose **More info → Run anyway**.
 
-*Note: You still need to have Stockfish installed on your system (see [Build and Compile](#️-build-and-compile) for dependency commands).*
+Requires 64-bit Windows 10/11 with a working OpenGL driver (any normal graphics driver).
+
+### Linux
+
+1. Install Stockfish (`sudo apt install stockfish` / `sudo pacman -S stockfish`).
+2. Download the binary from the **Releases** section, `chmod +x chesslab`, then run `./chesslab`.
+
+---
+
+## 🎮 Controls
+
+| Action | How |
+| :--- | :--- |
+| Move a piece | Click it, then click the target square, or drag and drop |
+| New game | **New game** button or `Ctrl+N` (choose side and difficulty by name) |
+| Undo your last move | **Undo** or `Ctrl+Z` |
+| Best-move hint | **Hint** or `H`; tick **Auto-hint** to always show it |
+| Threat / safe-square overlay | Tick **Show threats** |
+| Flip the board | **Flip** or `F` (flips automatically when you play Black) |
+| Sandbox tricks | **Sandbox** → add a piece (pick it, click an empty square) or pass your turn |
+| Engine output | **Engine logs** tab in the side panel |
 
 ---
 
 ## ⚠️ Platform & System Requirements
 
-ChessLab is designed to run on Linux systems. To run ChessLab, you need to have **Stockfish** installed and available in your system's `PATH`.
+*   **Windows 10/11 (x64)**: the release `ChessLab.exe` is fully self-contained.
+*   **Linux**: needs **Stockfish** on your `PATH`.
 
 ---
 
@@ -106,3 +120,14 @@ go build -o chesslab
 ```
 
 Enjoy lol
+
+---
+
+## 🪟 Building the Windows exe (from Linux)
+
+```bash
+sudo apt install gcc-mingw-w64-x86-64
+./build-windows.sh          # produces dist/ChessLab.exe
+```
+
+The bundled engine files live in `engines/` (see `engines/README.md`; Stockfish is GPLv3).

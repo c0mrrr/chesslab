@@ -11,3 +11,6 @@ crash.log
 
 # System files
 .DS_Store
+
+# Build output
+dist/

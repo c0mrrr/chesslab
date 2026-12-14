@@ -8,6 +8,7 @@ import (
 	"os/exec"
 	"strings"
 	"sync"
+	"time"
 )
 
 // engine struct
@@ -25,21 +26,29 @@ type StockfishEngine struct {
 
 // make engine
 func NewEngine(path string, skillLevel int, threads int, movetime int, depth int, logCb func(string)) (*StockfishEngine, error) {
-	// start proc
+	// "stockfish" means the bundled engine (Windows) or the one on PATH (elsewhere)
+	if path == "stockfish" {
+		resolved, err := stockfishBinary()
+		if err != nil {
+			return nil, fmt.Errorf("Stockfish engine not found: %w", err)
+		}
+		path = resolved
+	}
 	cmd := exec.Command(path)
+	hideConsole(cmd)
 	// stdin
 	stdinPipe, err := cmd.StdinPipe()
 	if err != nil {
-		return nil, fmt.Errorf("fail attach talking pipe: %w", err)
+		return nil, fmt.Errorf("cannot open engine input: %w", err)
 	}
 	// stdout
 	stdoutPipe, err := cmd.StdoutPipe()
 	if err != nil {
-		return nil, fmt.Errorf("fail attach listening pipe: %w", err)
+		return nil, fmt.Errorf("cannot open engine output: %w", err)
 	}
 	// run cmd
 	if err := cmd.Start(); err != nil {
-		return nil, fmt.Errorf("fail to wake rock brain: %w", err)
+		return nil, fmt.Errorf("cannot start Stockfish: %w", err)
 	}
 	eng := &StockfishEngine{
 		cmd:      cmd,
@@ -151,7 +160,7 @@ func (e *StockfishEngine) GetBestMove(fen string, cancelCh <-chan struct{}) (str
 	case move := <-e.bestMove:
 		return move, nil
 	case <-e.done:
-		return "", fmt.Errorf("rock brain die before answering")
+		return "", fmt.Errorf("the engine stopped unexpectedly")
 	case <-cancelCh:
 		// tell engine to stop thinking so we don't get stale bestmove later
 		e.sendCommand("stop")
@@ -167,6 +176,15 @@ func (e *StockfishEngine) GetBestMove(fen string, cancelCh <-chan struct{}) (str
 // close engine
 func (e *StockfishEngine) Close() {
 	e.sendCommand("quit")
-	// wait for end
-	e.cmd.Wait()
+	exited := make(chan struct{})
+	go func() {
+		e.cmd.Wait()
+		close(exited)
+	}()
+	select {
+	case <-exited:
+	case <-time.After(2 * time.Second):
+		e.cmd.Process.Kill()
+		<-exited
+	}
 }
